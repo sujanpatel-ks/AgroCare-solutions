@@ -403,10 +403,10 @@ export default function App() {
     }
   };
 
-  const isTabScreen = activeScreen === 'home' || activeScreen === 'market' || activeScreen === 'calendar' || activeScreen === 'history' || activeScreen === 'profile' || activeScreen === 'diagnosis';
+  const isTabScreen = activeScreen === 'home' || activeScreen === 'market' || activeScreen === 'calendar' || activeScreen === 'history' || activeScreen === 'profile';
 
   return (
-    <div className="w-full mx-auto bg-white min-h-[100dvh] relative shadow-[0_0_40px_rgba(0,0,0,0.05)] overflow-x-hidden md:pl-24">
+    <div className="app-shell w-full mx-auto bg-white min-h-[100dvh] relative shadow-[0_0_40px_rgba(0,0,0,0.05)] overflow-x-hidden md:pl-24">
       {/* Offline Service Worker Persistent Status Banner */}
       <OfflineBanner 
         language={language} 
@@ -434,7 +434,7 @@ export default function App() {
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
           transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-          className={`min-h-[100dvh] w-full max-w-7xl mx-auto ${isTabScreen ? 'pb-24 md:pb-0' : ''}`}
+          className={`min-h-[100dvh] w-full max-w-7xl mx-auto ${isTabScreen ? 'pb-[calc(10.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''}`}
         >
           {renderScreen()}
         </motion.div>
@@ -459,7 +459,7 @@ export default function App() {
         currentLanguage={language} 
         onNavigate={(screen) => setActiveScreen(screen)} 
         onCameraOpen={() => setShowCamera(true)}
-        enabled={activeScreen !== 'home'}
+        enabled={!isTabScreen && activeScreen !== 'chat' && activeScreen !== 'diagnosis' && !isDiagnosing}
       />
       <Toaster position="top-center" richColors />
     </div>

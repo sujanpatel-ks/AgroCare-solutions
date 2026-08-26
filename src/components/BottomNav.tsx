@@ -1,6 +1,6 @@
-import React from 'react';
-import { Home, Search, Bell, History as HistoryIcon, Scan, Store, UserRound, TrendingUp } from 'lucide-react';
-import { motion } from 'motion/react';
+import React, { useState } from 'react';
+import { Home, Search, Bell, History as HistoryIcon, Scan, UserRound, TrendingUp, MessageCircle, Menu, CalendarDays, Landmark, Sprout, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Screen, Language } from '../types';
 
 interface BottomNavProps {
@@ -18,7 +18,9 @@ const translations = {
     history: "History",
     markets: "Markets",
     stores: "Stores",
-    profile: "Profile"
+    profile: "Profile",
+    chat: "Chat",
+    more: "More"
   },
   hi: {
     home: "मुख्य",
@@ -27,7 +29,9 @@ const translations = {
     history: "इतिहास",
     markets: "बाजार",
     stores: "दुकानें",
-    profile: "प्रोफाइल"
+    profile: "प्रोफाइल",
+    chat: "चैट",
+    more: "और"
   },
   kn: {
     home: "ಮನೆ",
@@ -36,7 +40,9 @@ const translations = {
     history: "ಇತಿಹಾಸ",
     markets: "ಮಾರುಕಟ್ಟೆ",
     stores: "ಅಂಗಡಿಗಳು",
-    profile: "ಪ್ರೊಫೈಲ್"
+    profile: "ಪ್ರೊಫೈಲ್",
+    chat: "ಚಾಟ್",
+    more: "ಇನ್ನಷ್ಟು"
   }
 };
 
@@ -47,11 +53,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onCameraOpen 
 }) => {
   const t = translations[language] || translations.en;
+  const [showMore, setShowMore] = useState(false);
 
   // Map active statuses to highlight correct tabs
   const isHomeActive = activeScreen === 'home';
   const isSearchActive = activeScreen === 'market' || activeScreen === 'crop-details' || activeScreen === 'suppliers';
-  const isStoreActive = activeScreen === 'suppliers';
+  const isChatActive = activeScreen === 'chat';
+  const isMoreActive = ['suppliers', 'calendar', 'history', 'profile', 'scheme-finder', 'soil-analysis', 'community'].includes(activeScreen);
   const isAlertsActive = activeScreen === 'calendar';
   const isHistoryActive = activeScreen === 'history';
   const isProfileActive = activeScreen === 'profile';
@@ -61,7 +69,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <div id="mobile-bottom-nav" className="fixed bottom-0 left-0 w-full z-50 pointer-events-none md:hidden">
         {/* Background container with curved top edge and elevated drop shadow */}
-        <div className="bg-white border-t border-gray-100/70 pb-6 pt-2 shadow-[0_-10px_35px_rgba(0,0,0,0.08)] rounded-t-[32px] pointer-events-auto relative">
+        <div className="bg-white border-t border-gray-100/70 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_35px_rgba(0,0,0,0.08)] rounded-t-[28px] pointer-events-auto relative">
           
           {/* Inner Nav Grid layout - 5 columns */}
           <div className="grid grid-cols-5 items-end px-2 h-16 relative">
@@ -134,61 +142,100 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               </div>
             </div>
 
-            {/* 4. STORES TAB */}
+            {/* 4. CHAT TAB */}
             <button
-              onClick={() => onScreenChange('suppliers')}
+              onClick={() => onScreenChange('chat')}
               className={`flex flex-col items-center justify-center gap-1.5 h-14 rounded-2xl transition-all duration-200 ${
-                isStoreActive ? 'text-primary' : 'text-gray-400 hover:text-gray-600'
+                isChatActive ? 'text-primary' : 'text-gray-400 hover:text-gray-600'
               }`}
               style={{ minHeight: '48px', minWidth: '48px' }}
-              aria-label="Stores"
+              aria-label="Chat with AgroCare AI"
             >
               <div className="relative flex items-center justify-center p-1">
-                {isStoreActive && (
+                {isChatActive && (
                   <motion.div 
                     layoutId="mobile-active-bg"
                     className="absolute inset-0 bg-primary/10 rounded-full scale-125"
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   />
                 )}
-                <Store size={22} strokeWidth={isStoreActive ? 2.5 : 2} className="relative z-10" />
+                <MessageCircle size={22} strokeWidth={isChatActive ? 2.5 : 2} className="relative z-10" />
               </div>
               <span className={`text-[10px] uppercase tracking-wider transition-all truncate max-w-full ${
-                isStoreActive ? 'font-black opacity-100' : 'font-bold opacity-60'
+                isChatActive ? 'font-black opacity-100' : 'font-bold opacity-60'
               }`}>
-                {t.stores}
+                {t.chat}
               </span>
             </button>
 
-            {/* 5. PROFILE TAB */}
+            {/* 5. MORE TAB */}
             <button
-              onClick={() => onScreenChange('profile')}
+              onClick={() => setShowMore(true)}
               className={`flex flex-col items-center justify-center gap-1.5 h-14 rounded-2xl transition-all duration-200 ${
-                isProfileActive ? 'text-primary' : 'text-gray-400 hover:text-gray-600'
+                isMoreActive ? 'text-primary' : 'text-gray-400 hover:text-gray-600'
               }`}
               style={{ minHeight: '48px', minWidth: '48px' }}
-              aria-label="Profile"
+              aria-label="More AgroCare tools"
             >
               <div className="relative flex items-center justify-center p-1">
-                {isProfileActive && (
+                {isMoreActive && (
                   <motion.div 
                     layoutId="mobile-active-bg"
                     className="absolute inset-0 bg-primary/10 rounded-full scale-125"
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   />
                 )}
-                <UserRound size={22} strokeWidth={isProfileActive ? 2.5 : 2} className="relative z-10" />
+                <Menu size={22} strokeWidth={isMoreActive ? 2.5 : 2} className="relative z-10" />
               </div>
               <span className={`text-[10px] uppercase tracking-wider transition-all truncate max-w-full ${
-                isProfileActive ? 'font-black opacity-100' : 'font-bold opacity-60'
+                isMoreActive ? 'font-black opacity-100' : 'font-bold opacity-60'
               }`}>
-                {t.profile}
+                {t.more}
               </span>
             </button>
 
           </div>
         </div>
       </div>
+
+      <AnimatePresence>
+        {showMore && (
+          <motion.div
+            className="fixed inset-0 z-[70] flex items-end bg-black/35 p-3 md:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowMore(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="More AgroCare tools"
+          >
+            <motion.div
+              initial={{ y: 32 }}
+              animate={{ y: 0 }}
+              exit={{ y: 32 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              onClick={(event) => event.stopPropagation()}
+              className="w-full rounded-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div><h2 className="text-lg font-black text-earth">More tools</h2><p className="text-sm text-gray-500">Plan, find, and manage your farm.</p></div>
+                <button onClick={() => setShowMore(false)} className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-700" aria-label="Close more tools"><X size={20} /></button>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { screen: 'suppliers' as Screen, label: t.stores, icon: <Search size={20} /> },
+                  { screen: 'calendar' as Screen, label: t.alerts, icon: <CalendarDays size={20} /> },
+                  { screen: 'history' as Screen, label: t.history, icon: <HistoryIcon size={20} /> },
+                  { screen: 'soil-analysis' as Screen, label: 'Soil analysis', icon: <Sprout size={20} /> },
+                  { screen: 'scheme-finder' as Screen, label: 'Schemes', icon: <Landmark size={20} /> },
+                  { screen: 'profile' as Screen, label: t.profile, icon: <UserRound size={20} /> }
+                ].map((item) => <button key={item.screen} onClick={() => { setShowMore(false); onScreenChange(item.screen); }} className="flex min-h-20 items-center gap-3 rounded-2xl border border-gray-100 bg-[#f8f9fa] px-4 text-left font-bold text-earth active:bg-primary/10"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm">{item.icon}</span><span className="text-sm leading-tight">{item.label}</span></button>)}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* DESKTOP SIDE NAVIGATION RAIL (LAPTOP OPTIMIZED VERTICAL NAV) */}
       <div 

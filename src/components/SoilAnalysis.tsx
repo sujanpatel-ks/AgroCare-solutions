@@ -182,7 +182,7 @@ Please provide concise, practical, action-oriented, and direct agricultural advi
   return (
     <div className="flex flex-col min-h-screen bg-gray-50 w-full overflow-x-hidden shadow-2xl">
       {/* Header */}
-      <header className="flex items-center px-5 pt-20 pb-4 bg-white sticky top-0 z-20 shadow-sm">
+      <header className="flex items-center px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] bg-white sticky top-0 z-20 shadow-sm">
         <button onClick={onBack} className="bg-[#E8F5E9] p-2.5 rounded-2xl text-[#1B5E20] shadow-sm mr-4">
           <ArrowLeft size={24} />
         </button>

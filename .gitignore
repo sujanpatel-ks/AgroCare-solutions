@@ -20,4 +20,5 @@ venv/
 .vscode/
 
 .playwright-cli/
+.codex/skills/
 Thumbs.db

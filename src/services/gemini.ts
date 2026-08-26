@@ -177,10 +177,10 @@ export async function getWeatherForecast(lat: number, lng: number): Promise<Fore
 }
 
 export async function chatWithAssistant(message: string, history: { role: "user" | "model"; parts: { text: string }[] }[], language: string = 'en', sessionId?: string): Promise<string> {
-  const response = await apiFetch("/api/gemini/chat", {
+  const response = await apiFetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, history, language, sessionId }),
+    body: JSON.stringify({ message, history, language, conversationId: sessionId }),
   });
   if (!response.ok) {
     throw new Error(`Chat failed: ${response.statusText}`);

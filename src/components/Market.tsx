@@ -193,7 +193,7 @@ export const Market: React.FC<MarketProps> = ({ onBack, onSelectCrop, language }
       )}
 
       {/* Header */}
-      <header className="bg-primary-dark text-white px-5 pt-20 pb-6 rounded-b-[24px] shadow-lg z-20 relative overflow-hidden shrink-0">
+      <header className="bg-primary-dark text-white px-5 pb-6 pt-[calc(1rem+env(safe-area-inset-top))] rounded-b-[24px] shadow-lg z-20 relative overflow-hidden shrink-0">
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/20 rounded-full -ml-12 -mb-12 blur-2xl"></div>
 

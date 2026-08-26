@@ -391,7 +391,7 @@ export const Diagnosis: React.FC<DiagnosisProps> = ({
   return (
     <div className="flex flex-col min-h-screen bg-[#f8f9fa] w-full overflow-hidden relative">
       {/* Top Header */}
-      <header className="bg-white px-4 py-3 border-b border-gray-100 flex items-center justify-between sticky top-0 z-20 pt-20 shadow-xs">
+      <header className="bg-white px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] border-b border-gray-100 flex items-center justify-between sticky top-0 z-20 shadow-xs">
         <div className="flex items-center gap-2">
           <button 
             onClick={onBack} 
@@ -484,7 +484,7 @@ export const Diagnosis: React.FC<DiagnosisProps> = ({
       )}
 
       {/* Main Diagnosis Content */}
-      <main ref={reportRef} className="flex-1 overflow-y-auto pb-48 bg-[#f8f9fa]">
+      <main ref={reportRef} className="flex-1 overflow-y-auto pb-[calc(7.5rem+env(safe-area-inset-bottom))] bg-[#f8f9fa]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 lg:p-6 p-4">
           
           {/* Left Column: Image, AI Confidence, Summary, Symptoms */}
@@ -1018,7 +1018,7 @@ export const Diagnosis: React.FC<DiagnosisProps> = ({
       </main>
 
       {/* Floating Bottom Quick Actions Bar */}
-      <div className="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-gray-200/80 p-3 sm:p-4 pb-10 z-30 flex gap-2.5 max-w-4xl mx-auto inset-x-0">
+      <div className="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-gray-200/80 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4 z-30 flex gap-2.5 max-w-4xl mx-auto inset-x-0">
         <button 
           onClick={() => {
             if (isUnavailableDiagnosis) {

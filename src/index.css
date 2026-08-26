@@ -14,9 +14,33 @@
 }
 
 @layer base {
+  html {
+    min-height: 100%;
+    background: #f8f9fa;
+  }
+
   body {
     @apply bg-slate-200 text-gray-900 font-sans antialiased;
     min-height: 100dvh;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 3px solid rgba(46, 125, 50, 0.35);
+    outline-offset: 2px;
   }
 }
 
@@ -27,6 +51,15 @@
   .hide-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  .app-shell {
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .chat-shell textarea {
+    min-height: 24px;
   }
 
   .filter-pills-container {

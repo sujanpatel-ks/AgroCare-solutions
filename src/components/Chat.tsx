@@ -345,9 +345,9 @@ export const Chat: React.FC<ChatProps> = ({ onBack, language, onToggleLanguage }
   };
 
   return (
-    <div className="flex flex-col h-screen w-full bg-[#F0F2F5] relative shadow-xl overflow-hidden">
-      <header className="bg-primary-dark text-white px-4 py-3 flex items-center shadow-md z-10 shrink-0 pt-20">
-        <button onClick={onBack} className="mr-3 p-1 rounded-full hover:bg-primary transition">
+    <div className="chat-shell flex h-[100dvh] min-h-[100dvh] w-full flex-col bg-[#F0F2F5] relative overflow-hidden">
+      <header className="bg-primary-dark text-white px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] flex items-center shadow-md z-10 shrink-0">
+        <button onClick={onBack} className="mr-3 flex h-11 w-11 items-center justify-center rounded-full hover:bg-primary transition" aria-label="Back to dashboard">
           <ArrowLeft size={28} />
         </button>
         <div className="flex items-center flex-1">
@@ -384,7 +384,7 @@ export const Chat: React.FC<ChatProps> = ({ onBack, language, onToggleLanguage }
         <button onClick={() => onToggleLanguage()} className="p-2 mr-1 rounded-full hover:bg-primary transition flex items-center justify-center" aria-label="Toggle Language">
           <Globe size={24} />
         </button>
-        <button className="p-2 rounded-full hover:bg-primary transition">
+        <button className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-primary transition" aria-label="Chat options">
           <MoreVertical size={24} />
         </button>
       </header>
@@ -405,7 +405,7 @@ export const Chat: React.FC<ChatProps> = ({ onBack, language, onToggleLanguage }
         </div>
       )}
 
-      <main className="flex-1 overflow-y-auto p-4 space-y-6 hide-scrollbar pb-32">
+      <main className="flex-1 overflow-y-auto p-4 space-y-6 hide-scrollbar overscroll-contain">
         <div className="flex justify-center">
           <span className="bg-gray-200 text-gray-600 text-xs px-3 py-1 rounded-full font-medium">Today</span>
         </div>
@@ -468,15 +468,16 @@ export const Chat: React.FC<ChatProps> = ({ onBack, language, onToggleLanguage }
         <div ref={chatEndRef} />
       </main>
 
-      <footer className="absolute bottom-0 w-full bg-white border-t border-gray-200 px-3 py-3 z-20 pb-8">
+      <footer className="w-full shrink-0 bg-white border-t border-gray-200 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] z-20">
         <div className="flex items-end gap-2">
           <button 
             onClick={handleMicClick}
-            className={`p-3 rounded-full shadow-lg transition flex-shrink-0 mb-1 ${
+            className={`flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition flex-shrink-0 mb-1 ${
               isListening 
                 ? 'bg-red-500 text-white animate-pulse' 
                 : 'bg-primary text-white hover:bg-primary-dark active:scale-95'
             }`}
+            aria-label={isListening ? 'Stop voice recording' : 'Start voice recording'}
           >
             {isListening ? <Square size={24} className="fill-current" /> : <Mic size={24} />}
           </button>
@@ -489,16 +490,17 @@ export const Chat: React.FC<ChatProps> = ({ onBack, language, onToggleLanguage }
               placeholder={language === 'hi' ? "हिंदी में पूछें..." : language === 'kn' ? "ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ..." : "Ask in English..."} 
               rows={1}
             />
-            <button className="text-gray-400 hover:text-primary ml-2 transition">
+            <button className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-400 hover:text-primary ml-2 transition" aria-label="Attach a crop photo" title="Photo attachments will be available in a future chat update">
               <Camera size={24} />
             </button>
           </div>
           <button 
             onClick={handleSend}
             disabled={!inputText.trim() || isLoading}
-            className={`p-3 rounded-full transition flex-shrink-0 mb-1 ${
+            className={`flex h-12 w-12 items-center justify-center rounded-full transition flex-shrink-0 mb-1 ${
               inputText.trim() && !isLoading ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'
             }`}
+            aria-label="Send message"
           >
             <Send size={24} />
           </button>

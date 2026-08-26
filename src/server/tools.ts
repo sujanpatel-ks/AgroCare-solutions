@@ -12,6 +12,7 @@ export type AgroCareTool = {
 
 export type ToolRuntime = {
   supplierSearch?: (latitude: number, longitude: number) => Promise<unknown>;
+  chat?: (input: Record<string, unknown>, context: AgroCareContext) => Promise<{ text: string; fallback?: boolean; provider?: string }>;
 };
 
 function itkMatches(query: string) {
@@ -23,6 +24,10 @@ function itkMatches(query: string) {
 
 export function createToolRegistry(runtime: ToolRuntime = {}): Map<string, AgroCareTool> {
   return new Map([
+    ["chat", { name: "chat", description: "Answer a farmer question using AgroCare's existing chat providers and fallbacks.", riskLevel: "medium", timeoutMs: 30000, execute: async (input, context) => {
+      if (!runtime.chat) throw new Error("Chat capability is not configured");
+      return runtime.chat(input, context);
+    }}],
     ["get_weather", { name: "get_weather", description: "Get current weather and spray safety.", riskLevel: "medium", timeoutMs: 8000, execute: async (input) => {
       const latitude = input.latitude; const longitude = input.longitude;
       if (!isValidCoordinate(latitude, -90, 90) || !isValidCoordinate(longitude, -180, 180)) throw new Error("A valid latitude and longitude are required");

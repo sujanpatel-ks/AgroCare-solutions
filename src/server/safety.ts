@@ -8,6 +8,12 @@ export type SafetyDecision =
   | { action: "ESCALATE"; reason: string };
 
 export function validateToolResult(toolName: string, result: any): SafetyDecision {
+  if (toolName === "chat") {
+    const answer = typeof result?.text === "string" ? result.text.toLowerCase() : "";
+    if (/spray|pesticide|fungicide|insecticide|dosage|\bml\b|\bgram/.test(answer) && !result?.weatherValidated) {
+      return { action: "MODIFY", reason: "Treatment-related chat advice must be verified against crop context, product label, and current weather before action." };
+    }
+  }
   if (toolName === "get_crop_diagnosis") {
     if (!result?.available || Number(result.confidence) < MAX_RELIABLE_DIAGNOSIS_CONFIDENCE) {
       return { action: "ESCALATE", reason: "There is not enough reliable diagnosis evidence for treatment advice." };

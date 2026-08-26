@@ -30,7 +30,7 @@ type AuthenticatedRequest = Request & {
   isMockedAuth?: boolean;
 };
 
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production" || Boolean(process.env.K_SERVICE);
 const allowLocalDevAuthBypass = !isProduction && process.env.ALLOW_UNAUTHENTICATED_DEV_AUTH !== "false";
 const DEMO_AUTH_TOKEN = process.env.DEMO_AUTH_TOKEN || "agrocare-demo-token";
 const OPENAI_REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL || "gpt-realtime";
@@ -142,10 +142,15 @@ try {
     db = admin.firestore();
     console.log("Firebase Admin initialized successfully.");
   } else {
-    console.warn("service-account.json not found. Firebase Admin is not initialized.");
+    // Cloud deployments should use the attached service account or ADC. A
+    // local GOOGLE_APPLICATION_CREDENTIALS path is supported without reading
+    // or logging the credential value here.
+    admin.initializeApp({ credential: admin.credential.applicationDefault() });
+    db = admin.firestore();
+    console.log("Firebase Admin initialized with application-default credentials.");
   }
 } catch (error) {
-  console.error("Failed to initialize Firebase Admin:", error);
+  console.warn("Firebase Admin is not initialized; protected routes will fail closed.", error instanceof Error ? error.name : "unknown");
 }
 
 async function startServer() {
@@ -168,7 +173,7 @@ async function startServer() {
   const requireFirebaseUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     const token = getBearerToken(req);
 
-    if (token === DEMO_AUTH_TOKEN) {
+    if (!isProduction && token === DEMO_AUTH_TOKEN) {
       const requestedDemoUser = req.header("x-agrocare-demo-user") || "demo-farmer";
       req.authUser = {
         uid: requestedDemoUser === "demo-farmer" ? "demo-farmer" : "demo-farmer",
@@ -579,7 +584,7 @@ Storage & Logistics: For post-harvest advice, prioritize Ramda (silt/straw) or D
 ${ITK_KNOWLEDGE}
 `;
 
-  app.post("/api/gemini/diagnose", async (req, res) => {
+  app.post("/api/gemini/diagnose", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     const { imageBase64 } = req.body || {};
     try {
       if (!imageBase64) return res.status(400).json({ error: "Image is required" });
@@ -1078,7 +1083,7 @@ If a disease or abnormality is detected, provide a boundingBox as [ymin, xmin, y
     }
   });
 
-  app.post("/api/gemini/nearby-suppliers", async (req, res) => {
+  app.post("/api/gemini/nearby-suppliers", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { lat, lng } = req.body || {};
       if (lat === undefined || lng === undefined) return res.status(400).json({ error: "lat and lng are required" });
@@ -1159,7 +1164,7 @@ If a disease or abnormality is detected, provide a boundingBox as [ymin, xmin, y
     }
   });
 
-  app.post("/api/gemini/realtime-weather", async (req, res) => {
+  app.post("/api/gemini/realtime-weather", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { lat, lng, exactLocation = "" } = req.body || {};
       if (lat === undefined || lng === undefined) return res.status(400).json({ error: "lat and lng are required" });
@@ -1230,7 +1235,7 @@ If a disease or abnormality is detected, provide a boundingBox as [ymin, xmin, y
     }
   });
 
-  app.post("/api/gemini/weather-forecast", async (req, res) => {
+  app.post("/api/gemini/weather-forecast", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { lat, lng } = req.body || {};
       if (lat === undefined || lng === undefined) return res.status(400).json({ error: "lat and lng are required" });
@@ -1423,7 +1428,98 @@ If a disease or abnormality is detected, provide a boundingBox as [ymin, xmin, y
     }
   };
 
-  app.post("/api/gemini/chat", async (req, res) => {
+  // P1 chat gateway: normal chat now enters the shared Agent Harness.
+  app.post("/api/chat", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    const body = req.body && typeof req.body === "object" ? req.body as Record<string, unknown> : {};
+    const message = typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
+    const language = typeof body.language === "string" ? body.language.slice(0, 10) : "en";
+    const conversationId = typeof body.conversationId === "string" ? body.conversationId.slice(0, 120) : typeof body.sessionId === "string" ? body.sessionId.slice(0, 120) : undefined;
+    const history = Array.isArray(body.history) ? body.history.slice(-20) : [];
+
+    if (!message) return res.status(400).json({ error: "message is required" });
+
+    try {
+      const result = await runAgroCareAgent({
+        userId: req.authUser?.uid || "unknown-user",
+        toolName: "chat",
+        input: { message, language, conversationId, history, attachments: body.attachments },
+        context: { language },
+      }, {
+        chat: async (input) => {
+          const chatMessage = String(input.message || "");
+          const chatHistory = Array.isArray(input.history) ? input.history : [];
+          const chatLanguage = String(input.language || "en");
+          const sessionId = typeof input.conversationId === "string" ? input.conversationId : "default";
+          const intent = String(input.intent || "general");
+          const ai = getGeminiClient();
+
+          if (intent === "market") {
+            let mandiData: any[] = [];
+            try { mandiData = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/mandi-data.json'), 'utf8')); } catch { console.warn("Failed to read mandi-data.json for harness chat"); }
+            const response = await callWithRetry(() => ai.models.generateContent({
+              model: "gemini-3.5-flash",
+              contents: [...chatHistory, { role: "user", parts: [{ text: chatMessage }] }],
+              config: {
+                systemInstruction: `You are AgroCare's mandi-price capability. Answer only from this data, do not invent prices, include arrival dates, and respond in ${chatLanguage === 'hi' ? 'Hindi' : chatLanguage === 'kn' ? 'Kannada' : 'English'}.\n${JSON.stringify(mandiData)}`,
+              },
+            }));
+            logGeminiCall("harness-chat-market", "gemini-3.5-flash", { message: chatMessage }, response.text?.length || 0);
+            return { text: response.text || "No market result was returned.", provider: "gemini-market" };
+          }
+
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 3500);
+            const webhookResponse = await fetch('https://agrocare.app.n8n.cloud/webhook/0bb5129e-b60b-4c21-962e-6d0e96985564/chat', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+              body: JSON.stringify({ chatInput: chatMessage, message: chatMessage, history: chatHistory, language: chatLanguage, sessionId }),
+            });
+            clearTimeout(timeoutId);
+            if (webhookResponse.ok) {
+              const data = await webhookResponse.json();
+              const text = typeof data === 'string' ? data : data.output || data.response || data.text || data.message || JSON.stringify(data);
+              return { text: String(text), provider: "n8n" };
+            }
+          } catch { console.warn("Harness chat n8n capability failed; falling back to Gemini"); }
+
+          const langName = chatLanguage === 'hi' ? 'Hindi' : chatLanguage === 'kn' ? 'Kannada' : 'English';
+          try {
+            const response = await callWithRetry(() => ai.models.generateContent({
+              model: "gemini-3.5-flash",
+              contents: [...chatHistory, { role: "user", parts: [{ text: chatMessage }] }],
+              config: { systemInstruction: `${BASE_SYSTEM_INSTRUCTION}\n\nRespond in ${langName}.`, tools: [{ googleSearch: {} }] },
+            }));
+            logGeminiCall("harness-chat-main", "gemini-3.5-flash", { message: chatMessage }, response.text?.length || 0);
+            return { text: response.text || "No response was returned.", provider: "gemini-search" };
+          } catch (error) {
+            console.warn("Harness chat Gemini capability failed; activating local fallback:", getCleanErrorMessage(error));
+            return { text: getLocalFallbackChatResponse(chatMessage, chatHistory, chatLanguage), fallback: true, provider: "local" };
+          }
+        },
+      });
+
+      const capability = result.result as { text?: string; fallback?: boolean; provider?: string } | undefined;
+      const answer = result.safety?.action === "MODIFY"
+        ? "I can give general guidance, but I cannot safely confirm a treatment or dosage from chat alone. Please share the crop, symptoms or diagnosis, product label, and current weather before applying any spray or chemical input."
+        : capability?.text || "I could not produce a response right now.";
+      return res.json({
+        text: answer,
+        fallback: Boolean(capability?.fallback || result.status === "fallback"),
+        provider: capability?.provider,
+        intent: result.intent,
+        toolsUsed: result.toolsUsed,
+        safety: result.safety,
+        traceId: result.traceId,
+        requestId: result.requestId,
+      });
+    } catch (error) {
+      console.error("Harness chat gateway failed", { userId: req.authUser?.uid, error: error instanceof Error ? error.name : "unknown" });
+      return res.status(503).json({ error: "Chat is temporarily unavailable" });
+    }
+  });
+
+  // Legacy compatibility route. New clients use /api/chat above.
+  app.post("/api/gemini/chat", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     const { message, history = [], language = 'en', sessionId } = req.body || {};
     try {
       if (!message) return res.status(400).json({ error: "message is required" });
@@ -1537,7 +1633,7 @@ ${JSON.stringify(mandiData)}`,
     }
   });
 
-  app.post("/api/gemini/generate-speech", async (req, res) => {
+  app.post("/api/gemini/generate-speech", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { text } = req.body || {};
       if (!text) return res.status(400).json({ error: "text is required" });
@@ -1565,7 +1661,7 @@ ${JSON.stringify(mandiData)}`,
     }
   });
 
-  app.post("/api/gemini/transcribe-audio", async (req, res) => {
+  app.post("/api/gemini/transcribe-audio", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { audioBase64, mimeType, language } = req.body || {};
       if (!audioBase64) return res.status(400).json({ error: "audioBase64 is required" });
@@ -1599,7 +1695,7 @@ ${JSON.stringify(mandiData)}`,
     }
   });
 
-  app.post("/api/gemini/analyze-soil", async (req, res) => {
+  app.post("/api/gemini/analyze-soil", requireFirebaseUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { data } = req.body || {};
       if (!data) return res.status(400).json({ error: "data is required" });

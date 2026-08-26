@@ -39,7 +39,7 @@ function createDemoUser(): AppUser {
 }
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const authMode = import.meta.env.VITE_AUTH_MODE === 'firebase' ? 'firebase' : 'demo';
+  const authMode = !import.meta.env.PROD && import.meta.env.VITE_AUTH_MODE !== 'firebase' ? 'demo' : 'firebase';
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAuthenticating, setIsAuthenticating] = useState(false);

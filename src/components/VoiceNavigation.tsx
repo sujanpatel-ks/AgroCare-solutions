@@ -266,7 +266,7 @@ export const VoiceNavigation: React.FC<VoiceNavigationProps> = ({ currentLanguag
   return (
     <>
       {/* Floating Microphone Widget */}
-      <div className="fixed bottom-24 right-6 z-[100] flex flex-col items-end gap-3 pointer-events-auto">
+      <div className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-4 z-[100] flex flex-col items-end gap-3 pointer-events-auto md:bottom-24 md:right-6">
         <AnimatePresence>
           {isListening && (
             <motion.div
@@ -290,7 +290,7 @@ export const VoiceNavigation: React.FC<VoiceNavigationProps> = ({ currentLanguag
           {/* Live Voice API Button */}
           <button
             onClick={() => setShowLiveChat(true)}
-            className={`h-10 px-3 text-white rounded-full flex items-center justify-center gap-1.5 shadow-lg transition-all active:scale-90 font-bold text-xs border ${
+            className={`hidden h-10 px-3 text-white rounded-full items-center justify-center gap-1.5 shadow-lg transition-all active:scale-90 font-bold text-xs border md:flex ${
               isVoiceActive
                 ? 'bg-red-500 hover:bg-red-600 border-red-400 shadow-[0_0_20px_rgba(239,68,68,0.35)]'
                 : 'bg-emerald-600 hover:bg-emerald-700 border-emerald-500'
@@ -304,7 +304,7 @@ export const VoiceNavigation: React.FC<VoiceNavigationProps> = ({ currentLanguag
           {/* Help Button */}
           <button
             onClick={() => setShowHelp(true)}
-            className="w-10 h-10 bg-white hover:bg-earth/5 text-earth border border-gray-100 rounded-full flex items-center justify-center shadow-lg transition-all active:scale-90"
+            className="hidden w-10 h-10 bg-white hover:bg-earth/5 text-earth border border-gray-100 rounded-full items-center justify-center shadow-lg transition-all active:scale-90 md:flex"
             title="Voice Commands Guide"
           >
             <HelpCircle size={18} />

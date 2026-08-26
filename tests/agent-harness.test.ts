@@ -34,3 +34,21 @@ test("harness enforces weather safety in the structured result", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("harness classifies chat intent and returns structured provider metadata", async () => {
+  const result = await runAgroCareAgent({ userId: "farmer-1", toolName: "chat", input: { message: "What is the tomato mandi price?", language: "en", history: [] } }, {
+    chat: async (input) => ({ text: `Handled ${String(input.intent)} request`, provider: "test-provider" }),
+  });
+  assert.equal(result.status, "success");
+  assert.equal(result.intent, "market");
+  assert.equal((result.result as any).provider, "test-provider");
+  assert.equal(result.toolsUsed[0], "chat");
+});
+
+test("harness marks treatment chat output for safety modification", async () => {
+  const result = await runAgroCareAgent({ userId: "farmer-1", toolName: "chat", input: { message: "How should I treat this crop?", language: "en", history: [] } }, {
+    chat: async () => ({ text: "Apply fungicide spray at 2 ml per litre." }),
+  });
+  assert.equal(result.status, "success");
+  assert.equal(result.safety?.action, "MODIFY");
+});
