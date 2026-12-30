@@ -1,38 +1,37 @@
-# Testing Guide
+# Testing AgroCare
 
-## Test files
+From the repository root, install the locked dependencies with `npm ci`. The automated suites run without starting the web server, signing in to Firebase or supplying live provider credentials.
 
-The automated tests are stored in:
-
-- `tests/core-utils.test.ts`
-
-## Run the tests
-
-From the project folder:
-
-```bash
+```sh
 npm test
+npm run lint
+npm run build
 ```
 
-The command runs every `tests/*.test.ts` file with Node's test runner through `tsx`.
+`npm test` uses `tsx` and Node’s test runner to discover `tests/*.test.ts`. Read the pass, fail and skip totals from the current run. The lint script runs TypeScript with `--noEmit`. The build produces a Vite client and an esbuild server bundle.
 
-## Latest test result
+## Trace an agent decision
 
-Last run: 2026-08-15
+Run just the [agent harness tests](tests/agent-harness.test.ts) while working on the [router](src/server/agentHarness.ts), [tool registry](src/server/tools.ts) or [decision rules](src/server/safety.ts).
 
-- 11 tests passed
-- 0 failed
-- 0 skipped
+```sh
+npx tsx --test tests/agent-harness.test.ts
+```
 
-## Covered behavior
+| Input supplied by the test | Expected result |
+| --- | --- |
+| Scheme lookup for a small farmer with land size 2 | A successful response identifies `check_scheme`, includes a trace ID and reports availability. |
+| Tomato diagnosis with confidence 40 | The result escalates and the safety action is `ESCALATE`. |
+| Unknown tool name | The agent returns `fallback` with an empty list of tools used. |
+| Simulated rain in the weather response | The weather lookup succeeds, spray safety is `unsafe` and the action is `DEFER`. |
+| Question about tomato market prices | Chat intent is `market` and the response retains the injected provider name. |
+| Chat response containing a treatment dosage | The safety action is `MODIFY`. |
 
-- Product lookup and fallback details
-- Offline Gemma responses and localization
-- Connectivity behavior
-- Offline action queue persistence and clearing
-- Offline disease library validation
-- Diagnosis confidence safety limits
-- Unavailable diagnosis handling
-- User-scoped stored diagnosis records
-- Profile input sanitization
+If the weather case fails, check the tool status and safety action separately. The test replaces `fetch` with a fixed forecast and restores it in a `finally` block. The chat cases inject a provider function. These fixtures exercise routing and response handling without measuring live model accuracy or service uptime.
 
+## Other suites
+
+- [Core utilities](tests/core-utils.test.ts) cover product lookup, local responses, connectivity, the offline queue, diagnosis display and confidence limits, user-scoped storage, profile sanitization, weather rules and location validation.
+- [Vite configuration](tests/vite-config.test.ts) sets a temporary marker as the server Gemini key and checks the resolved client configuration in development and production. It restores the previous environment after the test.
+
+Browser permissions, live audio, third-party services and the Android build require separate checks. When reporting a failure, include the command, Node version and failing test name. Remove credentials and user data from logs.
